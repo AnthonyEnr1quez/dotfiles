@@ -40,7 +40,7 @@ in
       after = [ "sops-install-secrets.service" ];
     };
 
-    hm.programs.opencode.settings.permission = {
+    hm.opencode.extraPermissionRules = {
       read."/var/lib/agent-state/sops/**" = "deny";
       external_directory = {
         "/var/lib/agent-state/sops" = "deny";

@@ -26,35 +26,49 @@ let
 
   inherit (lib) mkIf mkEnableOption;
 
-  # Flip an otherwise-"ask" bash/skill/external-directory rule to "allow"
-  # when opencode.sandboxed is set (see options.opencode.sandboxed above).
-  sb = v: if config.opencode.sandboxed then "allow" else v;
+  # OpenCode uses the last matching rule. Keep the existing lexical pattern
+  # order within each action when emitting the ordered v2 rules.
+  permissionRules = rules: lib.concatLists (lib.mapAttrsToList
+    (action: resources: lib.mapAttrsToList
+      (resource: effect: { inherit action resource effect; })
+      (if builtins.isString resources then { "*" = resources; } else resources))
+    rules);
+
+  # Flip an otherwise-"ask" shell/skill/external-directory rule to "allow"
+  # when opencode.sandboxed is set.
+  sb = v: if cfg.sandboxed then "allow" else v;
 in
 {
   options.${name} = {
     enable = mkEnableOption name;
     sandboxed = mkEnableOption ''
       assume opencode is running inside an isolated execution environment
-      (e.g. the agent-sandbox microVM), and relax bash/skill/external-directory
+      (e.g. the agent-sandbox microVM), and relax shell/skill/external-directory
       permission prompts that only guard against unrestrained *host* execution.
       Rules protecting live repo state (git, rm) and secrets (read denies)
       still apply, since those risks aren't mitigated by the sandbox boundary
     '';
-    server = mkEnableOption ''
-      configure opencode serve to listen on all interfaces on port 4096
-    '';
+    extraPermissionRules = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.attrsOf (lib.types.enum [ "allow" "ask" "deny" ]));
+      default = { };
+      description = "Per-action resource rules appended after the shared OpenCode permissions.";
+    };
   };
 
   config = mkIf cfg.enable {
     catppuccin.opencode.enable = true;
 
     # Keep repository-controlled config from weakening the global agent policy.
-    home.sessionVariables.OPENCODE_DISABLE_PROJECT_CONFIG = "1";
+    home.sessionVariables.OPENCODE_CONFIG_PROJECT_DISABLE = "1";
 
     programs = {
       ripgrep.enable = true; # dependency
       opencode = {
         enable = true;
+        validateFiles = {
+          config = true;
+          cli = true;
+        };
 
         skills = {
           alloydb-basics = "${google-skills}/skills/cloud/alloydb-basics";
@@ -66,50 +80,34 @@ in
           # use-modern-go = "${go-modern-guidelines}/claude/modern-go-guidelines/skills/use-modern-go";
         };
 
-        tui = {
-          # The pinned Catppuccin module's v2 config merge drops its v1 theme.
-          theme = mkIf (config.catppuccin.enable && config.catppuccin.opencode.enable) (
-            {
-              frappe = "catppuccin-frappe";
-              macchiato = "catppuccin-macchiato";
-            }.${config.catppuccin.opencode.flavor} or "catppuccin"
-          );
-          scroll_acceleration.enabled = true; # Enable macOS-style smooth scroll acceleration
-        };
+        cli.scroll.acceleration = true;
 
         settings = {
           # Check the declaration, not a runtime file that is absent in CI.
-          provider = {
+          providers = {
             anthropic = mkIf (osConfig.sops.secrets ? anthropic-api-key) {
-              options.apiKey = "{file:${osConfig.sops.secrets.anthropic-api-key.path}}";
+              settings.apiKey = "{file:${osConfig.sops.secrets.anthropic-api-key.path}}";
             };
             fireworks-ai = mkIf (osConfig.sops.secrets ? fireworks-api-key) {
-              options.apiKey = "{file:${osConfig.sops.secrets.fireworks-api-key.path}}";
+              settings.apiKey = "{file:${osConfig.sops.secrets.fireworks-api-key.path}}";
             };
             google-vertex = mkIf
               (osConfig.sops.secrets ? google-vertex-location && osConfig.sops.secrets ? google-vertex-project) {
-              options = {
+              settings = {
                 location = "{file:${osConfig.sops.secrets.google-vertex-location.path}}";
                 project = "{file:${osConfig.sops.secrets.google-vertex-project.path}}";
               };
             };
             openai = mkIf (osConfig.sops.secrets ? openai-api-key) {
-              options.apiKey = "{file:${osConfig.sops.secrets.openai-api-key.path}}";
+              settings.apiKey = "{file:${osConfig.sops.secrets.openai-api-key.path}}";
             };
           };
 
-          server = lib.mkIf cfg.server {
-            hostname = "0.0.0.0";
-            port = 4096;
-          };
-
           lsp = true; # todo gopls on mod and sum?
+          experimental.todo = true;
 
           # https://github.com/wimpysworld/nix-config/blob/4ce6c0e6afffcd6586306cd92499c4fb62efe749/home-manager/_mixins/development/opencode/default.nix
-          permission = {
-            # Safe operations - allow without prompting
-            # Nix serializes keys lexicographically; OpenCode's .findLast()
-            # gives later matching keys priority.
+          permissions = permissionRules {
             read = {
               # ALLOW: Broad defaults sort first and have lowest priority
               "*" = "allow";
@@ -198,15 +196,13 @@ in
             };
             glob = "allow"; # Finding files by pattern
             grep = "allow"; # Searching file contents
-            list = "allow"; # Listing directories
-            todoread = "allow"; # Reading todo lists
-            lsp = "allow"; # Language server queries
             # File tools may modify only the active worktree.
             edit = {
               "*" = "allow"; # Modify files within the active worktree
               "../*" = "deny"; # Other projects remain read-only to file tools
+              "/*" = "deny"; # V2 uses absolute paths for edits outside the worktree
             };
-            bash = {
+            shell = {
               # ══════════════════════════════════════════════════════════════
               # Shell - read-only utilities (safe with any arguments)
               # ══════════════════════════════════════════════════════════════
@@ -388,14 +384,11 @@ in
               # OpenCode diagnostics
               "opencode --help" = "allow";
               "opencode --version" = "allow";
-              "opencode agent list" = "allow";
               "opencode debug --help" = "allow";
-              "opencode debug agent *" = "allow";
-              # Prints resolved credentials, not just their file references.
+              "opencode debug agents" = "allow";
+              # Prints resolved configuration even though v2 redacts recognized secrets.
               "opencode debug config*" = "deny";
-              "opencode debug info" = "allow";
               "opencode debug paths" = "allow";
-              "opencode debug skill" = "allow";
               "opencode mcp list" = "allow";
               "opencode session list" = "allow";
 
@@ -1175,7 +1168,7 @@ in
               "mount *" = "deny";
               "umount *" = "deny";
             };
-            task = "allow"; # Launching subagents
+            subagent = "allow"; # Launching subagents
             skill = {
               "meet-the-agents" = "allow";
               "*" = sb "ask";
@@ -1183,9 +1176,6 @@ in
             todowrite = "allow"; # Modifying todo lists
             webfetch = "allow"; # Fetching URLs
             websearch = "allow"; # Web searches
-            codesearch = "allow"; # Code searches
-            # Safety guards - always ask
-            doom_loop = "ask"; # Repeated identical tool calls
 
             # External directory access - granular control
             # Triggered when accessing files outside the project directory
@@ -1253,7 +1243,7 @@ in
               "${config.home.homeDirectory}/.git-credentials" = "deny";
               "${config.home.homeDirectory}/.netrc" = "deny";
             };
-          };
+          } ++ permissionRules cfg.extraPermissionRules;
         };
       };
     };

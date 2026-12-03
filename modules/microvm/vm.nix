@@ -13,6 +13,14 @@ let
   # The macro makes the Nix C toolchain identity part of Go's cache keys,
   # refreshing affected CGO artifacts while preserving the shared cache.
   cgoCFlags = "-O2 -g -DNIX_CGO_TOOLCHAIN_${cgoToolchainKey}=1";
+  opencodePort = 4096;
+  serveOpenCode = pkgs.writeShellScript "microvm-opencode-serve" ''
+    set -eu
+    OPENCODE_PASSWORD="$(< ${lib.escapeShellArg config.sops.secrets.opencode-server-password.path})"
+    test -n "$OPENCODE_PASSWORD"
+    export OPENCODE_PASSWORD
+    exec ${lib.getExe pkgs.opencode} serve --hostname 0.0.0.0 --port ${toString opencodePort}
+  '';
 in
 {
   imports = [ ../common.nix ./secrets.nix ../../hosts/darwin/shared.nix ]
@@ -119,7 +127,7 @@ in
   };
 
   networking.useDHCP = true;
-  networking.firewall.allowedTCPPorts = [ 4096 ];
+  networking.firewall.allowedTCPPorts = [ opencodePort ];
 
   # Persist VM-specific credentials and agent state on the agent-state volume:
   # create the backing dirs and symlink them into root's tmpfs home. tmpfiles
@@ -210,7 +218,7 @@ in
   # GUI/desktop home-manager modules are opt-in (default off); enable just the
   # opencode agent so an agent can run fully inside the sandbox.
   #
-  # sandboxed = true relaxes bash/skill/external-directory "ask" prompts that
+  # sandboxed = true relaxes shell/skill/external-directory "ask" prompts that
   # only guard against unrestrained *host* execution, since that execution is
   # already jailed by the VM. Rules protecting live repo state (git, rm) and
   # secrets (read denies) are left untouched: ~/projects is a real, writable
@@ -219,10 +227,9 @@ in
   hm.opencode = {
     enable = true;
     sandboxed = true;
-    server = true;
   };
   # Protect persistent credentials as well as their home-directory symlinks.
-  hm.programs.opencode.settings.permission = {
+  hm.opencode.extraPermissionRules = {
     read = {
       "/var/lib/agent-state/gcloud/**" = "deny";
     };
@@ -233,6 +240,8 @@ in
   };
   hm.herdr.enable = false;
   hm.mcp.enable = true;
+
+  sops.secrets.opencode-server-password = { };
 
   systemd.services.opencode = {
     description = "OpenCode server";
@@ -250,11 +259,11 @@ in
       GOCACHE = "/var/lib/dev-state/cache/go-build";
       CGO_CFLAGS = cgoCFlags;
       GOTMPDIR = "/var/lib/dev-state/tmp/go";
-      OPENCODE_DISABLE_PROJECT_CONFIG = "1";
+      OPENCODE_CONFIG_PROJECT_DISABLE = "1";
     };
 
     serviceConfig = {
-      ExecStart = "${lib.getExe pkgs.opencode} serve";
+      ExecStart = "${serveOpenCode}";
       Restart = "on-failure";
       RestartSec = 2;
       WorkingDirectory = "/root";

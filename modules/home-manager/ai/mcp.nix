@@ -11,61 +11,61 @@ in
   };
 
   config = mkIf (cfg.enable && config.opencode.enable) {
-    programs.opencode.settings.mcp = {
+    programs.opencode.settings.mcp.servers = {
       honeycomb = mkIf (osConfig.sops.secrets ? honeycomb-api-key) {
         type = "remote";
         url = "https://mcp.honeycomb.io/mcp";
-        enabled = true;
+        disabled = false;
         oauth = false;
         headers.Authorization = "Bearer {file:${osConfig.sops.secrets.honeycomb-api-key.path}}";
       };
       incident-io = mkIf (osConfig.sops.secrets ? incident-io-api-key) {
         type = "remote";
         url = "https://mcp.incident.io/mcp";
-        enabled = true;
+        disabled = false;
         oauth = false;
         headers.Authorization = "Bearer {file:${osConfig.sops.secrets.incident-io-api-key.path}}";
       };
       linear = mkIf (osConfig.sops.secrets ? linear-api-key) {
         type = "remote";
         url = "https://mcp.linear.app/mcp";
-        enabled = true;
+        disabled = false;
         oauth = false;
         headers.Authorization = "Bearer {file:${osConfig.sops.secrets.linear-api-key.path}}";
       };
       notion = {
         type = "remote";
         url = "https://mcp.notion.com/mcp";
-        enabled = false;
+        disabled = true;
       };
       postman = mkIf (osConfig.sops.secrets ? postman-api-key) {
         type = "remote";
         url = "https://mcp.postman.com/mcp";
-        enabled = true;
+        disabled = false;
         oauth = false;
         headers.Authorization = "Bearer {file:${osConfig.sops.secrets.postman-api-key.path}}";
       };
       readable = {
         type = "remote";
         url = "https://readable.page/mcp";
-        enabled = false;
+        disabled = true;
       };
       spacelift = {
         type = "local";
         command = [ "spacectl" "mcp" "server" ];
-        enabled = false;
+        disabled = true;
       };
 
       # https://github.com/anomalyco/opencode/issues/8581
       # bigquery = {
       #   type = "remote";
       #   url = "https://bigquery.googleapis.com/mcp";
-      #   enabled = false;
+      #   disabled = true;
       # };
       # gke = {
       #   type = "remote";
       #   url = "https://container.googleapis.com/mcp";
-      #   enabled = false;
+      #   disabled = true;
       # };
     };
   };

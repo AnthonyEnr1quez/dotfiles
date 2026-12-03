@@ -14,7 +14,24 @@
 
   nixpkgs.overlays = [
     (final: prev: {
-      opencode = inputs.nixpkgs-opencode.legacyPackages.${final.stdenv.hostPlatform.system}.opencode;
+      opencode = prev.opencode.overrideAttrs (old: {
+        postPatch = old.postPatch + ''
+          # v2's positional directory is local. Keep the guest path separate from
+          # the host cwd, and fail instead of opening another directory if it is invalid.
+          substituteInPlace packages/tui/src/app.tsx \
+            --replace-fail '  const location = yield* Effect.tryPromise(() => api.file.list({ location: { directory: process.cwd() } })).pipe(' \
+              '  const remoteDirectory = input.server.local === false ? process.env.OPENCODE_VM_DIRECTORY : undefined
+          const location = yield* Effect.tryPromise(() => api.file.list({ location: { directory: remoteDirectory ?? process.cwd() } })).pipe(' \
+            --replace-fail '    Effect.catch(() => Effect.tryPromise(() => api.location.get())),' \
+              '    Effect.catch((error) => remoteDirectory ? Effect.fail(error) : Effect.tryPromise(() => api.location.get())),'
+
+          # v2's client plugin discovery is separate from server project config.
+          substituteInPlace packages/tui/src/plugin/discovery.ts \
+            --replace-fail '  const projectDirectory = await localProjectDirectory(cwd)' \
+              '  if (process.env.OPENCODE_CONFIG_PROJECT_DISABLE === "1") return [path.join(configDirectory, "plugins")]
+          const projectDirectory = await localProjectDirectory(cwd)'
+        '';
+      });
     })
   ];
 

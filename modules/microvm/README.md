@@ -169,6 +169,8 @@ From a directory below `~/projects`, run `opencode`. It starts the VM when
 needed and attaches the host TUI to its OpenCode server with the corresponding
 `/root/projects` directory. `opencode-vm` is an explicit alias for the same
 remote behavior; use `opencode-local` to run OpenCode directly on macOS.
+The Mac and VM each read their local SOPS copy of `opencode-server-password`.
+See [how to provision or rotate the password](../../notes/credentials.md#microvm-opencode-password).
 
 Keep the same directory open in your host editor: you see edits live, intervene
 alongside the agent, and finished work is already in the host repo. Commit,

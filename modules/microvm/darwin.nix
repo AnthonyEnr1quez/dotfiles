@@ -17,12 +17,25 @@ let
 
   flakeRef = self.outPath;
   guestAddress = "192.168.64.2";
-  opencodePort = 4096;
+  opencodeUrl = "http://${guestAddress}:4096";
+  passwordFile = lib.escapeShellArg config.sops.secrets.opencode-server-password.path;
   runnerAttr = "nixosConfigurations.agent-sandbox-${host}.config.microvm.declaredRunner";
   opencodeAliases = {
     opencode = "opencode-vm";
     opencode-local = lib.getExe pkgs.opencode;
   };
+
+  opencodeHealthy = pkgs.writeShellScript "microvm-opencode-health" ''
+    set -o pipefail
+    test -r ${passwordFile} || exit 1
+    password="$(< ${passwordFile})"
+    test -n "$password" || exit 1
+    auth="$(printf 'opencode:%s' "$password" | ${lib.getExe' pkgs.coreutils "base64"} -w 0)" || exit 1
+    printf 'header = "Authorization: Basic %s"\n' "$auth" |
+      ${lib.getExe pkgs.curl} -q --config - --noproxy '*' --connect-timeout 2 --max-time 3 \
+        --fail --silent ${opencodeUrl}/api/info |
+      ${lib.getExe pkgs.jq} -e '.version | type == "string"' >/dev/null 2>&1
+  '';
 
   opencode-vm = pkgs.writeShellScriptBin "opencode-vm" ''
     set -euo pipefail
@@ -43,13 +56,13 @@ let
         ;;
     esac
 
-    if ! ${lib.getExe pkgs.curl} -q --noproxy '*' --connect-timeout 2 --max-time 3 --fail --silent \
-      http://${guestAddress}:${toString opencodePort}/global/health >/dev/null; then
+    if ! ${opencodeHealthy}; then
       ${microvm}/bin/microvm start
     fi
 
-    exec ${lib.getExe pkgs.opencode} attach http://${guestAddress}:${toString opencodePort} \
-      --dir "/root/projects$relative" "$@"
+    OPENCODE_PASSWORD="$(< ${passwordFile})"
+    export OPENCODE_PASSWORD OPENCODE_VM_DIRECTORY="/root/projects$relative" OPENCODE_CONFIG_PROJECT_DISABLE=1
+    exec ${lib.getExe pkgs.opencode} --server ${opencodeUrl} "$@"
   '';
 
   microvm = pkgs.writeShellScriptBin "microvm" ''
@@ -122,8 +135,7 @@ let
     }
 
     healthy() {
-      ${lib.getExe pkgs.curl} -q --noproxy '*' --connect-timeout 2 --max-time 3 --fail --silent \
-        http://${guestAddress}:${toString opencodePort}/global/health >/dev/null
+      ${opencodeHealthy}
     }
 
     prepare() {
@@ -167,6 +179,10 @@ let
 
     case "''${1:-help}" in
       start)
+        if ! [ -r ${passwordFile} ] || ! [ -s ${passwordFile} ]; then
+          echo "OpenCode VM password is missing; provision opencode-server-password with SOPS." >&2
+          exit 1
+        fi
         if running; then
           if healthy; then
             echo "agent-sandbox is already running (PID $pid)." >&2
@@ -259,6 +275,7 @@ in
 
   config = lib.mkMerge [
     {
+      sops.secrets.opencode-server-password.owner = config.user.name;
       environment.systemPackages = [ microvm opencode-vm ];
       hm.programs = {
         fish.shellAliases = opencodeAliases;

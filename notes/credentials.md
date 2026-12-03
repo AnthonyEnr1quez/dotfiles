@@ -36,9 +36,10 @@ age key lives on the agent-state disk, which mounts before activation.
 | `modules/home-manager/ai/opencode/default.nix` | Provider API-key references |
 | `modules/home-manager/ai/mcp.nix` | Native OpenCode MCP configuration |
 
-All four Mac/guest files currently require `openai-api-key`, `anthropic-api-key`,
-and `github-token`. The work pair also declares `honeycomb-api-key`,
-`linear-api-key`, `incident-io-api-key`, and `postman-api-key`.
+All four Mac/guest files require `openai-api-key`, `anthropic-api-key`,
+`github-token`, and [`opencode-server-password`](#microvm-opencode-password).
+The work pair also declares `honeycomb-api-key`, `linear-api-key`,
+`incident-io-api-key`, and `postman-api-key`.
 
 Add a system secret alongside its consumer's configuration, for example:
 
@@ -86,9 +87,10 @@ override a secret's `restartUnits` list if it has another consumer.
 
 Use `systemctl status sops-install-secrets.service opencode.service` in the guest
 to check provisioning. `active (exited)` is normal for the oneshot SOPS service.
-Do not use `opencode debug config` to inspect credentials: it prints their
-resolved values. Removing the last secret declaration can disable provisioning
-without a final cleanup pass, leaving old decrypted files or symlinks behind.
+Use SOPS to inspect credentials. `opencode debug config` prints resolved
+configuration with recognized secrets redacted. Removing the last secret
+declaration can disable provisioning without a final cleanup pass, leaving old
+decrypted files or symlinks behind.
 
 ## New or replacement identities
 
@@ -155,6 +157,21 @@ GIT_SSH_COMMAND=false git ls-remote origin HEAD
 `GH_TOKEN` and `GITHUB_TOKEN` override the managed file. Clear stale environment
 overrides when testing. Account labels in `gh auth status` may be empty because
 the managed file does not hardcode a username; the API check above identifies it.
+
+## MicroVM OpenCode password
+
+Generate a different password for each Mac/VM pair (for example, with
+`openssl rand -hex 32`). Add it as the top-level `opencode-server-password`
+key, with the same single-line value in both SOPS files for that pair:
+
+| Mac | Mac system file | VM system file |
+| --- | --- | --- |
+| `damascus` | `secrets/hosts/damascus.yaml` | `secrets/microvms/agent-sandbox-damascus.yaml` |
+| `MacBook-Pro-2` | `secrets/hosts/MacBook-Pro-2.yaml` | `secrets/microvms/agent-sandbox-MacBook-Pro-2.yaml` |
+
+Use the [SOPS edit and deploy steps](#edit-and-deploy) to switch the Mac and
+restart the VM. The Mac launcher reads the Mac copy; systemd reads the guest
+copy. To rotate it, update both files before redeploying the pair.
 
 ## Rotation and recovery
 

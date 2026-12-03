@@ -37,9 +37,7 @@ in
         "${herdr.src}/src/integration/assets/opencode/herdr-agent-state.js";
       "opencode/herdr-tui-session.js".source =
         "${herdr.src}/src/integration/assets/opencode/herdr-tui-session.js";
-      "opencode/tui.jsonc".text = builtins.toJSON {
-        plugin = [ "./herdr-tui-session.js" ];
-      };
     };
+    programs.opencode.cli.plugins = lib.mkIf config.opencode.enable [ "./herdr-tui-session.js" ];
   };
 }
