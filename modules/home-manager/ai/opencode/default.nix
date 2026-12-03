@@ -106,6 +106,7 @@ in
 
           lsp = true; # todo gopls on mod and sum?
           experimental.todo = true;
+          websearch.provider = "random";
 
           # https://github.com/wimpysworld/nix-config/blob/4ce6c0e6afffcd6586306cd92499c4fb62efe749/home-manager/_mixins/development/opencode/default.nix
           permissions = permissionRules {
