@@ -81,6 +81,7 @@ in
         };
 
         cli.scroll.acceleration = true;
+        cli.tabs.mode = "off";
 
         settings = {
           # Check the declaration, not a runtime file that is absent in CI.
