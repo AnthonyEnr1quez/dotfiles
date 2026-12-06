@@ -3,8 +3,8 @@ let
   ohmyzsh = pkgs.fetchFromGitHub {
     owner = "ohmyzsh";
     repo = "ohmyzsh";
-    rev = "f8277e5043302a15094bedffcaca48e497fbcbac"; # master
-    sha256 = "07hfwr5403ldpai8d75ygdb8799rvvq1l8ikshari7zbb3grgb68";
+    rev = "2dee1cb94f5221de0bc13f4f3fa3680d58207f9e"; # master
+    sha256 = "15ky32f63f7dd0137c83iq8w0jnslaawvincmimiz17n6q93g4nb";
     # todo, cant auto update with sparse checkout?
     # use pkg???
     # sparseCheckout = [
