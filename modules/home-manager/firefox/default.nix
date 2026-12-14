@@ -6,8 +6,8 @@ let
   firefox-csshacks = pkgs.fetchFromGitHub {
     owner = "MrOtherGuy";
     repo = "firefox-csshacks";
-    rev = "331ae9d4ffc859884b2221ab5bfb1aec4e049eb6"; # master
-    sha256 = "0zhmw6j2as5zj0bpgy2pcb5ppfhgs8nrrnpdngcp4vjnw1hck0w6";
+    rev = "c8a26da80f9ac2fb009fc8f3a2830d3a25c89527"; # master
+    sha256 = "0cf0criifbh0si9v52a07qmn2l3isbwjpc4rbch9wr5nfzgqim0m";
   };
 
   cfg = config.${name};
