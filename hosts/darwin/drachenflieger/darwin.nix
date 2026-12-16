@@ -22,7 +22,7 @@
     ];
 
     casks = [
-      "balenaetcher"
+      "etcher"
       "bitwarden"
       # "blobsaver"
       "docker"

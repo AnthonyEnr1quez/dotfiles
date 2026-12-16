@@ -31,7 +31,7 @@
 
   homebrew = {
     casks = [
-      "balenaetcher"
+      "etcher"
       "bitwarden"
       "mullvad-vpn"
       "signal"
