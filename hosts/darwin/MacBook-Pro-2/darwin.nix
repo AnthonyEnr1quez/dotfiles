@@ -1,10 +1,10 @@
 { config, pkgs, lib, ... }:
 let
-  goland = pkgs.jetbrains.goland.overrideAttrs (_: rec {
-    version = "2026.3.0.1";
+  goland = pkgs.goland.overrideAttrs (_: rec {
+    version = "2026.3.1";
     src = pkgs.fetchurl {
       url = "https://download.jetbrains.com/go/goland-${version}-aarch64.dmg";
-      hash = "sha256-QjU3/ZW3fDskQ8Jy7cI6znrkohV2pkJ6EhHfudoc0TI=";
+      hash = "sha256-NS/MBPSP8CxVUTXqqzAsDJM6aKn7fItcBQopUF21AmI=";
     };
   });
 in

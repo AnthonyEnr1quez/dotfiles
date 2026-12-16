@@ -26,8 +26,8 @@
       # gnused TODO figure out how to install as gsed (homebrew?)
       # gopass
       # iterm2
-      # jetbrains.goland
-      # jetbrains.idea-community
+      # goland
+      # intellij-idea-oss
       kubectx
       # kubelogin
       # kubernetes-helm-wrapped
