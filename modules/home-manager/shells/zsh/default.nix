@@ -120,8 +120,8 @@ in
         src = pkgs.fetchFromGitHub {
           owner = "jonmosco";
           repo = "kube-ps1";
-          rev = "7aaaeee5eaa29f920acd850ea63839d9f87b8ac5"; # master
-          sha256 = "0lkjqvrkvwmva83sbdzzdkhzlg1hxj93py0d019ikx9pk4g1d374";
+          rev = "e73aa872f8b0c6f0ad8f6d15ff79303b08a8756c"; # master
+          sha256 = "0ww12klkzpa7glbcxr3sqx3rw3ii4z4nlcsbm2ma5d7qwllxcid8";
         };
         file = "kube-ps1.sh";
       }
