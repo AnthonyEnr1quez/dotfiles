@@ -3,8 +3,8 @@ let
   ohmyzsh = pkgs.fetchFromGitHub {
     owner = "ohmyzsh";
     repo = "ohmyzsh";
-    rev = "00c141115932577ef6b619e18e9238bf3ffdb283"; # master
-    sha256 = "05vlhcc9aym48j1bb9ac5xdc7xlfdspp3h8m5847inyrrxfcg8hz";
+    rev = "0893db3e715cd36b26095739aa6ea546d6cf77fc"; # master
+    sha256 = "1bhp1ig17dfr2kab95kc8vdb6b38rly4ag73p56ihzlkrccma3gg";
     # todo, cant auto update with sparse checkout?
     # use pkg???
     # sparseCheckout = [
@@ -120,8 +120,8 @@ in
         src = pkgs.fetchFromGitHub {
           owner = "jonmosco";
           repo = "kube-ps1";
-          rev = "e73aa872f8b0c6f0ad8f6d15ff79303b08a8756c"; # master
-          sha256 = "0ww12klkzpa7glbcxr3sqx3rw3ii4z4nlcsbm2ma5d7qwllxcid8";
+          rev = "7a9d2dd851026abadcfa7350375cd730350df41b"; # master
+          sha256 = "0f5z82rlr5f920swml10v86difq5icvrb8vsqdyxfkvg2iab3vhy";
         };
         file = "kube-ps1.sh";
       }
