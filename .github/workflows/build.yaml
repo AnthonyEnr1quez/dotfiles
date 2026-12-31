@@ -59,7 +59,7 @@ jobs:
           $VERBOSE_FLAGS
 
   arm-macos:
-    runs-on: macos-26
+    runs-on: xcode-27
     env:
       VERBOSE_FLAGS: ${{ inputs.verbose == true && '--verbose --print-build-logs' || '' }}
     steps:
